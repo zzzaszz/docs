@@ -2099,6 +2099,29 @@ public void createOrder() {
 | `signalAll()`            | 唤醒所有等待线程    |
 1. `await()`、`signal()` 必须在持有关联 `ReentrantLock` 的情况下调用。
 2. 条件判断应该使用 `while`，而不是 `if`，因为线程被唤醒后条件可能再次不满足，也可能发生虚假唤醒。
+ **wait/notify 和 Condition 的区别**
+
+|对比|wait/notify|Condition|
+|---|---|---|
+|所属|Object|ReentrantLock|
+|等待|wait()|await()|
+|唤醒一个|notify()|signal()|
+|唤醒全部|notifyAll()|signalAll()|
+|是否释放锁|是|是|
+|是否支持多个条件队列|不支持独立划分|支持|
+
+注意：`wait()`线程进入等待、`notify()`唤醒一个正在等待该对象锁的线程。 必须在持有对应对象监视器锁时调用，否则会抛出 `IllegalMonitorStateException`。
+```text
+synchronized + wait() + notify()
+                  ↓
+          线程等待与唤醒
+
+ReentrantLock + Condition
+                  ↓
+          线程等待与唤醒
+```
+ 解决的不是多个线程同时访问数据的问题，而是**多个线程之间如何协调执行时机的问题**。
+ 
  **volatile 和 Condition 的区别**
 进行对比时，**Condition 阻塞等待**会阻塞线程不会一直检查节省cpu资源，而volatile需要一直检查，3. 无法有效实现线程阻塞等待。并且**Condition**支持多个变量，比如例如订单系统有两个条件：
 - 订单队列为空：消费者等待。
@@ -2111,3 +2134,7 @@ public void createOrder() {
 | 唤醒等待线程  | 不支持      | `signal()`      |
 | 是否释放锁   | 不涉及      | `await()` 自动释放锁 |
 | 是否需要锁   | 不需要      | 必须配合 Lock       |
+
+---
+
+## **AQS**
