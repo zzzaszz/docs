@@ -1692,8 +1692,50 @@ public void onMailTask(String email) {
 ---
 
 ## String方法的常见内容
+### intern()方法
 **intern()方法：将字符串放入字符串常量池（String Pool），并返回常量池中对应字符串的引用。**
 比如：
+```java
+String str1 = "hello";
+String str2 = new String("hello");
+
+String str3 = str2.intern();
+//返回true
+System.out.println(str1 == str3);
+```
+伪代码理解
+```java
+String intern() {
+    // 伪代码，并非真实 JDK 实现
+    if (字符串常量池中存在相同内容的字符串) {
+        return 常量池中的字符串引用;
+    }
+    // 不存在时，将字符串纳入常量池管理
+    return 放入常量池后的引用;
+}
+```
+**实际开发中的用途**
+大量重复的状态名称，节省空间
+```java
+String status1 = new String("待审核");
+String status2 = new String("待审核");
+String status3 = new String("待审核");
+//可以改为下述、，等价
+String status1 = new String("待审核").intern();
+String status2 = new String("待审核").intern();
+String status3 = new String("待审核").intern();
+```
+配合 synchronized 实现字符串锁
+```java
+public void update(String orderNo) {
+//如果直接
+    synchronized (orderNo.intern()) {
+        // 修改订单业务
+        updateOrder(orderNo);
+    }
+}
+```
+
 
 
 ---
