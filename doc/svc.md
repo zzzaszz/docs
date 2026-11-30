@@ -1940,3 +1940,32 @@ public class OrderService {
 **1. 可重入锁**
 **同一个线程，已经获得了一把锁之后，可以再次获得这把锁，而不会被自己阻塞。**
 **一把锁允许同一个人重复进入，但每进入一次，就需要对应退出一次。**
+**可重入锁不是允许多个线程重复进入，而是允许同一个线程重复获取同一把锁。**
+对于同一把锁可理解为
+``` text
+lock()   → 计数 + 1 unlock() → 计数 - 1
+计数 > 0 → 锁仍然被持有 计数 = 0 → 锁真正释放
+```
+例如创建销售单
+```java
+private final ReentrantLock lock = new ReentrantLock();
+
+public void createOrder() {
+    lock.lock();
+    try {
+        System.out.println("开始创建销售订单");
+        checkOrder();
+        System.out.println("销售订单创建完成");
+    } finally {
+        lock.unlock();
+    }
+}
+public void checkOrder() {
+    lock.lock();
+    try {
+        System.out.println("检查订单数据");
+    } finally {
+        lock.unlock();
+    }
+}
+```
