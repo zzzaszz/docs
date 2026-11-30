@@ -1692,7 +1692,7 @@ public void onMailTask(String email) {
 ---
 
 ## **AtomicBoolean**原子性相关
-**原子操作（Atomic Operation）**，简单来说就是：**一个操作要么全部执行成功，要么完全不执行，中间不会被其他线程打断，也不会出现执行一半的状态。** 用于解决同一个jvm中重复操作的问题，只保证状态的原子性，而不是保证线程安全问题。
+**原子操作（Atomic Operation）**，简单来说就是：**一个操作要么全部执行成功，要么完全不执行，中间不会被其他线程打断，也不会出现执行一半的状态。** 有时前端因为网络问题，请求一起发送过来，在同一个实例中，用于解决同一个jvm中重复操作的问题，只保证状态的原子性，而不是保证线程安全问题。
 CAS（Compare And Swap），中文叫比较并交换。
 ```java
 //  原子变量
@@ -1705,3 +1705,40 @@ compareAndSet，cas方法含义
 含义：
 - 当前值为 0：修改为 1，返回 true。
 - 当前值不是 0：不修改，返回 false。
+
+举例解决库存同步任务，每隔 10 秒执行一次。
+```java
+@Component
+public class StockSyncTask {
+    // false：没有执行
+    // true：正在执行
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    @Scheduled(fixedRate = 10000)
+    public void syncStock() {
+        // 原子判断并修改状态
+        if (!running.compareAndSet(false, true)) {
+            log.info("库存同步任务正在执行，本次跳过");
+            return;
+        }
+
+        try {
+            log.info("开始同步库存");
+            // 模拟库存同步业务
+            syncStockData();
+            log.info("库存同步完成");
+        } catch (Exception e) {
+            log.error("库存同步失败", e);
+        } finally {
+            // 无论成功还是失败，都释放标记
+            running.set(false);
+        }
+    }
+    private void syncStockData() {
+        // 查询库存
+        // 同步库存数据
+        // 更新库存信息
+    }
+}
+```
+
+---
