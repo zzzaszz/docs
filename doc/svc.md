@@ -2085,3 +2085,17 @@ public void createOrder() {
     }
 }
 ```
+`condition.await()`释放锁进入等待状态，后续设置 `hasOrder = true`调用 `condition.signal()`来通知线程。
+`condition.await()` 不只是让线程等待，它还会释放当前持有的锁。
+当线程被唤醒后，需要重新获取锁，才能从 `await()` 后面继续执行。
+
+| Condition 方法             | 含义          |
+| ------------------------ | ----------- |
+| `await()`                | 等待，并释放锁     |
+| `awaitUninterruptibly()` | 等待，但不响应中断退出 |
+| `awaitNanos()`           | 等待指定纳秒时间    |
+| `await(time, unit)`      | 等待指定时间      |
+| `signal()`               | 唤醒一个等待线程    |
+| `signalAll()`            | 唤醒所有等待线程    |
+1. `await()`、`signal()` 必须在持有关联 `ReentrantLock` 的情况下调用。
+2. 条件判断应该使用 `while`，而不是 `if`，因为线程被唤醒后条件可能再次不满足，也可能发生虚假唤醒。
