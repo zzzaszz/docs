@@ -1782,9 +1782,42 @@ compareAndSet，cas方法含`
 ![](static/Snipaste_2026-11-30_16-53-41.png)
 可使用`AtomicStampedReference`解决，**给变量增加一个版本号，每次修改变量时，版本号也跟着增加。**
 ```java
+import java.util.concurrent.atomic.AtomicStampedReference;
+
+public class AbaDemo {
+
+    public static void main(String[] args) {
+        AtomicStampedReference<Integer> reference = new AtomicStampedReference<>(100, 1);
+
+        // 线程 A 获取初始值和版本号
+        int oldValue = reference.getReference();
+        int oldStamp = reference.getStamp();
+
+        // 线程 B 修改：100 -> 200
+        reference.compareAndSet(100, 200, oldStamp, oldStamp + 1);
+
+        // 线程 B 修改：200 -> 100
+        int currentStamp = reference.getStamp();
+        reference.compareAndSet(200, 100, currentStamp, currentStamp + 1);
+
+        // 线程 A 尝试修改
+        boolean result = reference.compareAndSet(
+                oldValue,
+                200,
+                oldStamp,
+                oldStamp + 1
+        );
+
+        System.out.println("CAS 是否成功：" + result);
+        System.out.println("当前值：" + reference.getReference());
+        System.out.println("当前版本号：" + reference.getStamp());
+    }
+}
 ```
-
-
+上述结果输出
+`CAS 是否成功：false`
+`当前值：100`
+`当前版本号：3
 ##### 举例解决库存同步任务，每隔 10 秒执行一次。
 ```java
 @Component
