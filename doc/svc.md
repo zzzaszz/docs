@@ -1997,17 +1997,36 @@ if (lock.tryLock(3, TimeUnit.SECONDS)) {
 ```
 - 获取成功：执行订单业务。
 - 获取失败：立即返回，不等待。
-### **lockInterruptibly响应线程中断**
+### 3、**lockInterruptibly响应线程中断**
 如果线程在等待锁期间被中断，可以响应中断并退出等待。
 这对于需要控制任务取消的场景比较有用。
 ```java
-public void execute() throws InterruptedException {
-
+try {
     lock.lockInterruptibly();
     try {
-        // 执行耗时业务
+        // 执行业务逻辑
+        updateOrder();
     } finally {
         lock.unlock();
     }
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    // 处理任务取消或中断
 }
 ```
+1. `lockInterruptibly()` 获取锁失败并被中断时，不会执行内部的 `unlock()`，因为它根本没有获得锁。
+2. 获取锁成功后，必须通过 `finally` 释放锁。
+### 4、**支持公平锁和非公平锁**
+```java
+// 非公平锁（默认）
+private final ReentrantLock lock = new ReentrantLock();
+// 公平锁
+private final ReentrantLock lock = new ReentrantLock(true);
+```
+
+|类型|获取锁的特点|
+|---|---|
+|公平锁|尽量按照等待顺序获取锁|
+|非公平锁|允许新线程直接竞争锁|
+
+非公平锁通常吞吐量更好，公平锁更强调等待顺序，但不保证线程调度的绝对顺序。
