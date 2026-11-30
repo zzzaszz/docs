@@ -1744,4 +1744,53 @@ public class StockSyncTask {
 ---
 
 ## `synchronized`的使用
-- `synchronized`：是用于保护一段代码或一组共享数据。
+`synchronized`：是用于保护一段代码或一组共享数据。而`AtomicBoolean`通过原子操作安全地修改一个布尔值，通常用于状态标记。**控制一段业务逻辑的并发，用 synchronized；控制一个状态变量的并发，用 AtomicBoolean。**
+ **核心区别**
+
+| 对比项    | synchronized | AtomicBoolean |
+| ------ | ------------ | ------------- |
+| 本质     | JVM 内置锁      | 原子变量          |
+| 保护范围   | 代码块、方法       | 单个 boolean 状态 |
+| 是否阻塞   | 获取不到锁时会阻塞    | CAS 操作通常不阻塞   |
+| 原子性    | 保证同步代码块整体执行  | 只保证单次原子操作     |
+| 可见性    | 保证           | 保证            |
+| 是否支持互斥 | 支持           | 不直接支持代码块互斥    |
+| 适合场景   | 多个变量、复杂业务操作  | 状态标记、任务防重复执行  |
+例如保存过程中需要保证这些内存数据的修改不会被其他线程同时干扰。因为涉及到多个变量，所以使用`synchronized`锁住整个方法。
+```java
+public class SaleOrderService {
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+    private int itemCount = 0;
+    
+    public synchronized void addItem(BigDecimal price) {
+        // 增加订单金额
+        totalAmount = totalAmount.add(price);
+        // 增加商品数量
+        itemCount++;
+        // 其他业务处理
+    }
+}
+```
+某个系统初始化操作，只允许一个线程初始化，并且初始化过程涉及多个对象
+```java
+private final AtomicBoolean initialized = new AtomicBoolean(false);
+
+private final Object lock = new Object();
+public void init() {
+    if (initialized.get()) {
+        return;
+    }
+    synchronized (lock) {
+        if (initialized.get()) {
+            return;
+        }
+        try {
+            // 初始化多个对象
+            System.out.println("初始化系统资源");
+            initialized.set(true);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+```
