@@ -1937,7 +1937,7 @@ public class OrderService {
 2. 执行业务代码。
 3. `lock.unlock()`：释放锁。
 `unlock()` 必须放在 `finally` 中，否则业务出现异常时可能导致锁一直无法释放。
-**1. 可重入锁**
+### **1、 可重入锁**
 **同一个线程，已经获得了一把锁之后，可以再次获得这把锁，而不会被自己阻塞。**
 **一把锁允许同一个人重复进入，但每进入一次，就需要对应退出一次。**
 **可重入锁不是允许多个线程重复进入，而是允许同一个线程重复获取同一把锁。**
@@ -1969,3 +1969,31 @@ public void checkOrder() {
     }
 }
 ```
+如果上述不支持可重入会导致`checkOrder()` 尝试获取同一把锁的时候发现被自己占用一直等待，死锁。
+可重入锁解决的就是这个问题。
+### 2、**尝试获取锁，不需要一直等待**
+`synchronized` 遇到竞争时会等待。
+而 `ReentrantLock` 可以使用 `tryLock()`：
+```java
+if (lock.tryLock(3, TimeUnit.SECONDS)) {
+    try {
+        // 执行业务
+    } finally {
+        lock.unlock();
+    }
+} else {
+    throw new RuntimeException("获取订单锁超时");
+}
+//设置超时时间
+if (lock.tryLock(3, TimeUnit.SECONDS)) {
+    try {
+        // 执行业务
+    } finally {
+        lock.unlock();
+    }
+} else {
+    throw new RuntimeException("获取订单锁超时");
+}
+```
+- 获取成功：执行订单业务。
+- 获取失败：立即返回，不等待。
