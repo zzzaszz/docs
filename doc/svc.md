@@ -1728,14 +1728,35 @@ String status3 = new String("待审核").intern();
 配合 synchronized 实现字符串锁
 ```java
 public void update(String orderNo) {
-//如果直接
+//如果直接new String会导致两个对象不同，进入到下面的锁
+//线程 B：orderNo = new String("SO001");和线程 A：orderNo = new String("SO001");都会进入
     synchronized (orderNo.intern()) {
         // 修改订单业务
         updateOrder(orderNo);
     }
 }
-```
+//更推荐使用下述代码
+private final ConcurrentHashMap<String, Object> locks =
+        new ConcurrentHashMap<>();
 
+public void update(String orderNo) {
+    Object lock = locks.computeIfAbsent(orderNo, key -> new Object());
+    synchronized (lock) {
+        updateOrder(orderNo);
+    }
+}
+```
+## **String、StringBuilder、StringBuffer 区别**
+
+这是 Java 字符串知识中非常重要的一部分。
+
+| 对比   | String     | StringBuilder | StringBuffer       |
+| ---- | ---------- | ------------- | ------------------ |
+| 是否可变 | 不可变        | 可变            | 可变                 |
+| 线程安全 | 不可变对象，适合共享 | 不保证线程安全       | 方法级同步              |
+| 拼接性能 | 反复修改时较低    | 高             | 通常低于 StringBuilder |
+| 适用场景 | 普通字符串      | 单线程拼接         | 多线程共享拼接对象          |
+|      |            |               |                    |
 
 
 ---
