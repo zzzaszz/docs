@@ -1742,3 +1742,6 @@ public class StockSyncTask {
 ```
 
 ---
+
+## `synchronized`的使用
+- `synchronized`：是用于保护一段代码或一组共享数据。
