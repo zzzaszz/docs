@@ -1688,3 +1688,20 @@ public void onMailTask(String email) {
 | 消息级 TTL 队头阻塞      | 短 TTL 消息被前面的慢消息拖住 | 固定 TTL 分多个队列，或用延迟插件                                                                                         |
 | 日志里的中文乱码          | 静态中文显示成乱码         | 只是 Windows 控制台/文件是 GBK 的**显示**问题，与消息内容无关                                                                    |
 | Git Bash curl 传中文 | 服务端收到乱码           | Git Bash 按 GBK 编码 URL 参数，测试请用浏览器或 Postman                                                                   |
+
+---
+
+## **AtomicBoolean**原子性相关
+**原子操作（Atomic Operation）**，简单来说就是：**一个操作要么全部执行成功，要么完全不执行，中间不会被其他线程打断，也不会出现执行一半的状态。** 用于解决同一个jvm中重复操作的问题，只保证状态的原子性，而不是保证线程安全问题。
+CAS（Compare And Swap），中文叫比较并交换。
+```java
+//  原子变量
+AtomicInteger count = new AtomicInteger(0);
+//  compareAndSet比较是否是1
+boolean result = count.compareAndSet(0, 1);
+
+```
+compareAndSet，cas方法含义
+含义：
+- 当前值为 0：修改为 1，返回 true。
+- 当前值不是 0：不修改，返回 false。
