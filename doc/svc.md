@@ -1937,7 +1937,7 @@ public class OrderService {
 2. 执行业务代码。
 3. `lock.unlock()`：释放锁。
 `unlock()` 必须放在 `finally` 中，否则业务出现异常时可能导致锁一直无法释放。
-### **1、 可重入锁**
+#### **1、 可重入锁**
 **同一个线程，已经获得了一把锁之后，可以再次获得这把锁，而不会被自己阻塞。**
 **一把锁允许同一个人重复进入，但每进入一次，就需要对应退出一次。**
 **可重入锁不是允许多个线程重复进入，而是允许同一个线程重复获取同一把锁。**
@@ -1971,7 +1971,7 @@ public void checkOrder() {
 ```
 如果上述不支持可重入会导致`checkOrder()` 尝试获取同一把锁的时候发现被自己占用一直等待，死锁。
 可重入锁解决的就是这个问题。
-### 2、**尝试获取锁，不需要一直等待**
+#### 2、**尝试获取锁，不需要一直等待**
 `synchronized` 遇到竞争时会等待。
 而 `ReentrantLock` 可以使用 `tryLock()`：
 ```java
@@ -1997,7 +1997,7 @@ if (lock.tryLock(3, TimeUnit.SECONDS)) {
 ```
 - 获取成功：执行订单业务。
 - 获取失败：立即返回，不等待。
-### 3、**lockInterruptibly响应线程中断**
+#### 3、**lockInterruptibly响应线程中断**
 如果线程在等待锁期间被中断，可以响应中断并退出等待。
 这对于需要控制任务取消的场景比较有用。
 ```java
@@ -2016,7 +2016,7 @@ try {
 ```
 1. `lockInterruptibly()` 获取锁失败并被中断时，不会执行内部的 `unlock()`，因为它根本没有获得锁。
 2. 获取锁成功后，必须通过 `finally` 释放锁。
-### 4、**支持公平锁和非公平锁**
+#### 4、**支持公平锁和非公平锁**
 ```java
 // 非公平锁（默认）
 private final ReentrantLock lock = new ReentrantLock();
@@ -2024,9 +2024,64 @@ private final ReentrantLock lock = new ReentrantLock();
 private final ReentrantLock lock = new ReentrantLock(true);
 ```
 
-|类型|获取锁的特点|
-|---|---|
-|公平锁|尽量按照等待顺序获取锁|
-|非公平锁|允许新线程直接竞争锁|
+| 类型   | 获取锁的特点      |
+| ---- | ----------- |
+| 公平锁  | 尽量按照等待顺序获取锁 |
+| 非公平锁 | 允许新线程直接竞争锁  |
 
-非公平锁通常吞吐量更好，公平锁更强调等待顺序，但不保证线程调度的绝对顺序。
+非公平锁通常吞吐量更好,减少部分线程调度和上下文切换带来的开销所以性能更好，开销更少，公平锁更强调等待顺序，但不保证线程调度的绝对顺序。
+
+### **ReentrantLock 和 synchronized 对比**
+
+| 对比    | synchronized  | ReentrantLock         |
+| ----- | ------------- | --------------------- |
+| 锁类型   | JVM 内置锁       | 显式锁                   |
+| 使用方式  | 自动获取、释放       | 手动获取、释放               |
+| 可重入   | 支持            | 支持                    |
+| 公平锁   | 不支持配置         | 支持                    |
+| 尝试获取锁 | 不支持直接配置       | `tryLock()`           |
+| 超时获取锁 | 不支持           | 支持                    |
+| 响应中断  | 阻塞获取锁不能直接响应   | `lockInterruptibly()` |
+| 条件变量  | `wait/notify` | `Condition`           |
+| 使用复杂度 | 低             | 相对较高                  |
+
+---
+## **Condition**多线程的通知
+`Condition` 是 Java 并发编程中的**条件变量**，主要用于控制线程在某个条件不满足时进入等待状态，等其他线程通知后再继续执行。
+- `wait()/notify()`：配合 `synchronized` 使用。
+- `Condition`：配合 `ReentrantLock` 使用。
+```java
+private final ReentrantLock lock = new ReentrantLock();
+// 创建条件变量
+private final Condition condition = lock.newCondition();
+private boolean hasOrder = false;
+
+// 消费线程
+public void consumeOrder() throws InterruptedException {
+    lock.lock();
+    try {
+        while (!hasOrder) {
+            System.out.println("没有订单，等待中...");
+            condition.await();
+        }
+        System.out.println("开始处理订单");
+        hasOrder = false;
+
+    } finally {
+        lock.unlock();
+    }
+}
+
+// 生产线程
+public void createOrder() {
+    lock.lock();
+    try {
+        System.out.println("创建订单");
+        hasOrder = true;
+        // 通知等待线程
+        condition.signal();
+    } finally {
+        lock.unlock();
+    }
+}
+```
