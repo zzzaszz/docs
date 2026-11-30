@@ -1870,4 +1870,44 @@ public void init() {
 ## `volatile`关键字
 1. **保证变量的可见性**：一个线程修改变量后，其他线程能够及时看到最新值。
 2. **禁止指令重排序（有一定范围的内存屏障语义）**：保证特定操作的执行顺序符合要求。
-比如下述因为某些JVM、CPU 和编译环境下情况下读不到running所以会导致一直运行
+比如下述因为某些JVM、CPU 和编译环境下读不到running所以会导致一直运行
+改为volatile达到预期，volatile支持另一个线程中读取到新值
+```java
+    private static boolean running = true;
+//    private static volatile boolean running = true;
+    public static void main(String[] args) {
+        //子线程持续检查running字段，发现false退出
+        new Thread(() -> {
+            while (running) {
+                // 持续执行
+                System.out.println("运行中");
+            }
+
+            System.out.println("线程结束");
+        }).start();
+
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        running = false;
+    }
+```
+**三者对比** 这三个是 Java 并发开发中经常一起出现的技术。
+
+| 对比   | volatile    | synchronized | AtomicBoolean |
+| ---- | ----------- | ------------ | ------------- |
+| 可见性  | 支持          | 支持           | 支持            |
+| 原子性  | 单次读写        | 同步代码块整体      | 单次原子操作        |
+| 互斥锁  | 不支持         | 支持           | 不支持           |
+| 阻塞   | 不会因访问变量而等待锁 | 可能阻塞         | CAS 通常不阻塞     |
+| 适合场景 | 状态通知        | 复杂业务同步       | 状态原子修改        |
+|      |             |              |               |
+
+---
+## `ReentrantLock`互斥锁
+**互斥，就是“互相排斥”：多个线程不能同时进入同一段受保护的代码，必须一个一个执行。**
+`ReentrantLock` 是 Java 提供的一种**可重入互斥锁**。
+
