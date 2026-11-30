@@ -1843,7 +1843,8 @@ public class SaleOrderService {
 某个系统初始化操作，只允许一个线程初始化，并且初始化过程涉及多个对象
 ```java
 private final AtomicBoolean initialized = new AtomicBoolean(false);
-
+//  new Object()必须在方法外，多个线程共享一个对象
+//  错误示范`synchronized (new Object())`
 private final Object lock = new Object();
 public void init() {
     if (initialized.get()) {
@@ -1910,4 +1911,6 @@ public void init() {
 ## `ReentrantLock`互斥锁
 **互斥，就是“互相排斥”：多个线程不能同时进入同一段受保护的代码，必须一个一个执行。**
 `ReentrantLock` 是 Java 提供的一种**可重入互斥锁**。
-
+对比区别
+- `synchronized`：Java 内置的锁，使用简单。
+- `ReentrantLock`：显式锁，需要手动获取和释放，但提供更多锁控制能力。
