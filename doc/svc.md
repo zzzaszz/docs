@@ -1763,7 +1763,8 @@ public void update(String orderNo) {
 ### `AtomicBoolean`的使用,CAS、ABA
 原子性相关
 **原子操作（Atomic Operation）**，简单来说就是：**一个操作要么全部执行成功，要么完全不执行，中间不会被其他线程打断，也不会出现执行一半的状态。** 有时前端因为网络问题，请求一起发送过来，在同一个实例中，用于解决同一个jvm中重复操作的问题，只保证状态的原子性，而不是保证线程安全问题。
-CAS（Compare And Swap），中文叫比较并交换。
+
+###### CAS（Compare And Swap），中文叫比较并交换。
 ```java
 //  原子变量
 AtomicInteger count = new AtomicInteger(0);
@@ -1775,8 +1776,8 @@ compareAndSet，cas方法含`
 含义：
 - 当前值为 0：修改为 1，返回 true。
 - 当前值不是 0：不修改，返回 false。
+###### ABA
 
-ABA问题
 
 举例解决库存同步任务，每隔 10 秒执行一次。
 ```java
@@ -2101,6 +2102,7 @@ public void createOrder() {
 | `signal()`               | 唤醒一个等待线程    |
 | `signalAll()`            | 唤醒所有等待线程    |
 1. `await()`、`signal()` 必须在持有关联 `ReentrantLock` 的情况下调用。
+ 1
 2. 条件判断应该使用 `while`，而不是 `if`，因为线程被唤醒后条件可能再次不满足，也可能发生虚假唤醒。
  wait/notify 和 Condition 的区别
 
