@@ -1914,3 +1914,29 @@ public void init() {
 对比区别
 - `synchronized`：Java 内置的锁，使用简单。
 - `ReentrantLock`：显式锁，需要手动获取和释放，但提供更多锁控制能力。
+`ReentrantLock`使用
+```java
+import java.util.concurrent.locks.ReentrantLock;
+
+public class OrderService {
+    private BigDecimal amount = BigDecimal.ZERO;
+    private final ReentrantLock lock = new ReentrantLock();
+    
+    public void addAmount(BigDecimal value) {
+        lock.lock();
+        try {
+            amount = amount.add(value);
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+```
+**使用核心步骤**
+1. `lock.lock()`：获取锁。
+2. 执行业务代码。
+3. `lock.unlock()`：释放锁。
+`unlock()` 必须放在 `finally` 中，否则业务出现异常时可能导致锁一直无法释放。
+**1. 可重入锁**
+**同一个线程，已经获得了一把锁之后，可以再次获得这把锁，而不会被自己阻塞。**
+**一把锁允许同一个人重复进入，但每进入一次，就需要对应退出一次。**
