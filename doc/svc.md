@@ -1760,6 +1760,11 @@ public void update(String orderNo) {
 
 ---
 ## java 并发基础
+### 无锁数据结构（Lock-Free Data Structure）
+**无锁数据结构，就是多个线程可以同时访问和修改同一份数据，不依赖传统的** `synchronized` **或** `ReentrantLock` **来实现线程同步，而是主要通过 CAS 等原子操作保证数据安全。**
+
+
+
 ### `AtomicBoolean`的使用,CAS、ABA
 原子性相关
 **原子操作（Atomic Operation）**，简单来说就是：**一个操作要么全部执行成功，要么完全不执行，中间不会被其他线程打断，也不会出现执行一半的状态。** 有时前端因为网络问题，请求一起发送过来，在同一个实例中，用于解决同一个jvm中重复操作的问题，只保证状态的原子性，而不是保证线程安全问题。
