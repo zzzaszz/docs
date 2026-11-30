@@ -1997,3 +1997,17 @@ if (lock.tryLock(3, TimeUnit.SECONDS)) {
 ```
 - 获取成功：执行订单业务。
 - 获取失败：立即返回，不等待。
+### **lockInterruptibly响应线程中断**
+如果线程在等待锁期间被中断，可以响应中断并退出等待。
+这对于需要控制任务取消的场景比较有用。
+```java
+public void execute() throws InterruptedException {
+
+    lock.lockInterruptibly();
+    try {
+        // 执行耗时业务
+    } finally {
+        lock.unlock();
+    }
+}
+```
