@@ -1765,7 +1765,26 @@ public void update(String orderNo) {
 核心区别：
 - **有锁方式**：线程获取锁后才能修改数据，其他竞争线程需要等待。
 - **无锁方式**：线程不需要获取互斥锁，通过 CAS 尝试修改数据；如果发现数据被其他线程修改，就重新尝试。
+#### 常见的无锁数据结构
+1. AtomicInteger原子整数，支持原子递增、递减、CAS 修改。
+2. ConcurrentLinkedQueue基于链表的非阻塞队列，适合多线程并发入队、出队。
+3. ConcurrentLinkedDeque非阻塞双端队列，可以从队列两端添加和删除元素。
+4. AtomicReference原子引用，可以通过 CAS 更新对象引用。
+`AtomicInteger` 和 `AtomicReference` 是原子变量工具，并不是完整的容器数据结构；`ConcurrentLinkedQueue`、`ConcurrentLinkedDeque` 才是典型的无锁容器。
 
+| 对比    | 有锁数据结构                     | 无锁数据结构            |
+| ----- | -------------------------- | ----------------- |
+| 实现方式  | synchronized、ReentrantLock | CAS 等原子操作         |
+| 线程竞争  | 可能阻塞等待锁                    | 可能 CAS 失败重试       |
+| 线程切换  | 竞争时可能发生                    | 通常不需要因锁而阻塞        |
+| 高并发竞争 | 锁竞争可能严重                    | CAS 重试也可能严重       |
+| 编程复杂度 | 相对简单                       | 相对复杂              |
+| 适用场景  | 复杂临界区、普通共享状态               | 适合特定高并发原子操作和非阻塞结构 |
+|       |                            |                   |
+**Lock-Free（无锁）不等于 Wait-Free（无等待）。**
+- Lock-Free：系统整体能够持续取得进展，即使某个线程一直失败，其他线程仍能完成操作。
+- Wait-Free：每个线程都能在有限步骤内完成自己的操作，保证更强。
+CAS 循环通常可以实现 Lock-Free，但不一定是 Wait-Free，因为某个线程可能连续 CAS 失败。
 
 ### `AtomicBoolean`的使用,CAS、ABA
 原子性相关
