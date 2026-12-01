@@ -1762,7 +1762,9 @@ public void update(String orderNo) {
 ## java 并发基础
 ### 无锁数据结构（Lock-Free Data Structure）
 **无锁数据结构，就是多个线程可以同时访问和修改同一份数据，不依赖传统的** `synchronized` **或** `ReentrantLock` **来实现线程同步，而是主要通过 CAS 等原子操作保证数据安全。**
-
+核心区别：
+- **有锁方式**：线程获取锁后才能修改数据，其他竞争线程需要等待。
+- **无锁方式**：线程不需要获取互斥锁，通过 CAS 尝试修改数据；如果发现数据被其他线程修改，就重新尝试。
 
 
 ### `AtomicBoolean`的使用,CAS、ABA
