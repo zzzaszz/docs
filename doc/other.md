@@ -1,12 +1,13 @@
 # 其他
 ## OS相关
 ### Linux 相关
-
+-x表示短命令，--xxx表示长的
 ```bash
 cd ~/.openclaw    # 快速进入目录
 pwd               # 打印当前完整路径
+docker logs -f --tail 100 -t svc-mg-ultra  #查看最近100条
+docker logs --since 10m  #查看最近10分钟
 ```
-
 ### 端口杀查
 
 ```bash
