@@ -937,8 +937,8 @@ currentKey = "chain";
 runTraceStage(redisKey, state, "chain", "正在收集追溯主干", "追溯主干收集完成",()-> collectTraceChain(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
 ```
 ---
-
-## 模板方法模式（Template Method）
+## 其他经典写法
+### 模板方法模式（Template Method）
 **核心：固定执行流程，把变化的部分交给子类或参数实现。
 适用场景： 多个业务流程具有相同的执行步骤，但具体业务不同。
 ```java
@@ -972,7 +972,7 @@ class ProcessTrace extends TraceTemplate {
 new ProcessTrace().execute();
 ```
 ---
-## 策略模式（Strategy）
+### 策略模式（Strategy）
 **核心：将不同的处理算法封装起来，根据条件选择执行哪一种。**
 **适用场景：**
 - 不同物料采用不同计算规则。
@@ -1005,7 +1005,7 @@ strategyMap.put("material", new MaterialTraceStrategy());
 strategyMap.get("process").collect(cardId);
 ```
 ---
-## 工厂模式（Factory）
+### 工厂模式（Factory）
 **核心：将对象创建过程统一封装，调用方不需要关心对象如何创建。**
 **适用场景：** 对象创建逻辑复杂、实现类较多、需要根据业务条件动态选择实现。
 ```java
@@ -1024,7 +1024,7 @@ TraceStrategy strategy = getStrategy("process");
 strategy.collect(cardId);
 ```
 ---
-## 建造者模式（Builder）
+### 建造者模式（Builder）
 **核心：将复杂对象的创建过程拆分，避免大量构造参数。**
 **适用场景：** 参数很多、部分参数可选、对象创建逻辑复杂。
 ```java
@@ -1068,7 +1068,7 @@ TraceTaskState state = new TraceTaskState.Builder()
         .cardId("")
         .build();
 ```
-## 责任链模式（Chain of Responsibility）
+### 责任链模式（Chain of Responsibility）
 **核心：将多个处理步骤串联起来，一个步骤处理完成后交给下一个步骤。**
 ```java
 interface TraceHandler {
@@ -1089,7 +1089,7 @@ for (TraceHandler handler : handlers) {
 
 ```
 ---
-## 装饰器模式（Decorator）
+### 装饰器模式（Decorator）
 **核心：不修改原有业务代码，在外部增加功能。**
 **适用场景：** 日志、性能统计、权限校验、缓存、事务增强。
 ```java
@@ -1109,5 +1109,16 @@ public void execute() {
         logger.info("物料收集耗时：{}ms", cost);
     }
 }
-
 ```
+#### 经典设计模式对比
+
+|写法|解决的问题|典型用途|
+|---|---|---|
+|模板方法|流程重复|固定业务流程|
+|策略模式|算法不同|不同业务规则|
+|工厂模式|对象创建复杂|动态创建实现类|
+|建造者模式|构造参数太多|复杂对象初始化|
+|责任链|多步骤串行处理|审批、校验|
+|装饰器|扩展原有功能|日志、统计|
+
+---
