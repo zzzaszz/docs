@@ -920,6 +920,7 @@ private void runTraceStage(String redisKey, Map<String, Object> state, String st
 ```java
 currentKey = "process";  
 runTraceStage(redisKey, state, "process", "正在收集工序履历", "工序履历收集完成",() -> collectTraceProcess(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));  
+
 currentKey = "inspect";  
 runTraceStage(redisKey, state, "inspect", "正在收集品质单据", "品质单据收集完成",()-> collectTraceInspect(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
  
@@ -936,3 +937,37 @@ currentKey = "chain";
 runTraceStage(redisKey, state, "chain", "正在收集追溯主干", "追溯主干收集完成",()-> collectTraceChain(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
 ```
 ---
+
+## 模板方法模式（Template Method）
+**核心：固定执行流程，把变化的部分交给子类或参数实现。**
+```java
+abstract class TraceTemplate {
+
+    public void execute() {
+        before();
+        collect();
+        after();
+    }
+
+    protected void before() {
+        System.out.println("开始执行");
+    }
+
+    protected abstract void collect();
+
+    protected void after() {
+        System.out.println("执行完成");
+    }
+}
+//实现
+class ProcessTrace extends TraceTemplate {
+
+    @Override
+    protected void collect() {
+        collectTraceProcess();
+    }
+}
+//调用
+new ProcessTrace().execute();
+```
+**适用场景：** 多个业务流程具有相同的执行步骤，但具体业务不同。
