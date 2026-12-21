@@ -886,3 +886,23 @@ public String syncAreaQtyBatch(String misizetoareaqty, String tenantid) {
 ```
 
 ---
+
+## 行为参数化传递方法
+**自定义函数式接口 + Lambda 表达式 + 方法参数传递行为**。
+核心思想为把一段需要执行的业务代码作为参数传递给另一个方法，由另一个方法决定什么时候执行这段代码。
+**TraceStageAction 接口
+```java
+private interface TraceStageAction {  
+    void run();  
+}
+
+```
+**runTraceStage 方法**
+```java
+private void runTraceStage(String redisKey, Map<String, Object> state, String stageKey,String runningMsg, String doneMsg, TraceStageAction action) {  
+      
+    updateTraceStage(redisKey, state, stageKey, "running", runningMsg);  
+    action.run();  
+    updateTraceStage(redisKey, state, stageKey, "done", doneMsg);  
+}
+```
