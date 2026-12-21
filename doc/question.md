@@ -1018,8 +1018,96 @@ public TraceStrategy getStrategy(String type) {
     }
     throw new RuntimeException("不支持的追溯类型");
 }
+
 //调用
 TraceStrategy strategy = getStrategy("process");
 strategy.collect(cardId);
 ```
 ---
+## 建造者模式（Builder）
+**核心：将复杂对象的创建过程拆分，避免大量构造参数。**
+**适用场景：** 参数很多、部分参数可选、对象创建逻辑复杂。
+```java
+public class TraceTaskState {
+
+    private String code;
+    private String msg;
+    private String startTime;
+    private String endTime;
+    private String currentStage;
+    private String cardId;
+    private String refno;
+
+    public static class Builder {
+        private final TraceTaskState state = new TraceTaskState();
+
+        public Builder code(String code) {
+            state.code = code;
+            return this;
+        }
+
+        public Builder msg(String msg) {
+            state.msg = msg;
+            return this;
+        }
+
+        public Builder cardId(String cardId) {
+            state.cardId = cardId;
+            return this;
+        }
+
+        public TraceTaskState build() {
+            return state;
+        }
+    }
+}
+//使用
+TraceTaskState state = new TraceTaskState.Builder()
+        .code("100")
+        .msg("任务开始处理")
+        .cardId("")
+        .build();
+```
+## 责任链模式（Chain of Responsibility）
+**核心：将多个处理步骤串联起来，一个步骤处理完成后交给下一个步骤。**
+```java
+interface TraceHandler {
+    void handle(String cardId);
+}
+
+//执行
+List<TraceHandler> handlers = Arrays.asList(
+        new ProcessTraceHandler(),
+        new InspectTraceHandler(),
+        new MaterialTraceHandler(),
+        new BusinessTraceHandler()
+);
+
+for (TraceHandler handler : handlers) {
+    handler.handle(cardId);
+}
+
+```
+---
+## 装饰器模式（Decorator）
+**核心：不修改原有业务代码，在外部增加功能。**
+**适用场景：** 日志、性能统计、权限校验、缓存、事务增强。
+```java
+//原始收集
+public void collectMaterial() {
+    collectTraceMaterial();
+}
+
+//增加耗时和统计
+public void execute() {
+    long start = System.currentTimeMillis();
+
+    try {
+        collectMaterial();
+    } finally {
+        long cost = System.currentTimeMillis() - start;
+        logger.info("物料收集耗时：{}ms", cost);
+    }
+}
+
+```
