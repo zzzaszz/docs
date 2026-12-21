@@ -906,3 +906,33 @@ private void runTraceStage(String redisKey, Map<String, Object> state, String st
     updateTraceStage(redisKey, state, stageKey, "done", doneMsg);  
 }
 ```
+上述形成了一个固定模板
+```text
+更新 Redis：执行中
+       |
+       v
+执行传入的业务代码
+       |
+       v
+更新 Redis：执行完成
+```
+**比如使用
+```java
+currentKey = "process";  
+runTraceStage(redisKey, state, "process", "正在收集工序履历", "工序履历收集完成",() -> collectTraceProcess(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));  
+currentKey = "inspect";  
+runTraceStage(redisKey, state, "inspect", "正在收集品质单据", "品质单据收集完成",()-> collectTraceInspect(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
+ 
+currentKey = "material";  
+runTraceStage(redisKey, state, "material", "正在收集物料批次", "物料批次收集完成",() -> collectTraceMaterial(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));  
+
+currentKey = "business";  
+runTraceStage(redisKey, state, "business", "正在收集业务单据", "业务单据收集完成",() -> collectTraceBusiness(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));  
+
+currentKey = "timeline";  
+runTraceStage(redisKey, state, "timeline", "正在收集时间轴", "时间轴收集完成",()-> collectTraceTimeline(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
+  
+currentKey = "chain";  
+runTraceStage(redisKey, state, "chain", "正在收集追溯主干", "追溯主干收集完成",()-> collectTraceChain(cardId, effMachuid, effMachitemid, effWorkuid, effSn, tid));
+```
+---
