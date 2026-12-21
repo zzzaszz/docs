@@ -939,7 +939,8 @@ runTraceStage(redisKey, state, "chain", "正在收集追溯主干", "追溯主�
 ---
 
 ## 模板方法模式（Template Method）
-**核心：固定执行流程，把变化的部分交给子类或参数实现。**
+**核心：固定执行流程，把变化的部分交给子类或参数实现。
+适用场景： 多个业务流程具有相同的执行步骤，但具体业务不同。
 ```java
 abstract class TraceTemplate {
 
@@ -970,4 +971,55 @@ class ProcessTrace extends TraceTemplate {
 //调用
 new ProcessTrace().execute();
 ```
-**适用场景：** 多个业务流程具有相同的执行步骤，但具体业务不同。
+---
+## 策略模式（Strategy）
+**核心：将不同的处理算法封装起来，根据条件选择执行哪一种。**
+**适用场景：**
+- 不同物料采用不同计算规则。
+- 不同单据采用不同审核规则。
+- 不同生产工艺采用不同处理方式。
+```java
+//追溯卡类
+interface TraceStrategy {
+    void collect(String cardId);
+}
+//各个追溯
+class MaterialTraceStrategy implements TraceStrategy {
+    @Override
+    public void collect(String cardId) {
+        collectTraceMaterial(cardId);
+    }
+}
+
+class ProcessTraceStrategy implements TraceStrategy {
+    @Override
+    public void collect(String cardId) {
+        collectTraceProcess(cardId);
+    }
+}
+//使用
+Map<String, TraceStrategy> strategyMap = new HashMap<>();
+strategyMap.put("process", new ProcessTraceStrategy());
+strategyMap.put("material", new MaterialTraceStrategy());
+
+strategyMap.get("process").collect(cardId);
+```
+---
+## 工厂模式（Factory）
+**核心：将对象创建过程统一封装，调用方不需要关心对象如何创建。**
+**适用场景：** 对象创建逻辑复杂、实现类较多、需要根据业务条件动态选择实现。
+```java
+public TraceStrategy getStrategy(String type) {
+    if ("process".equals(type)) {
+        return new ProcessTraceStrategy();
+    }
+    if ("material".equals(type)) {
+        return new MaterialTraceStrategy();
+    }
+    throw new RuntimeException("不支持的追溯类型");
+}
+//调用
+TraceStrategy strategy = getStrategy("process");
+strategy.collect(cardId);
+```
+---
