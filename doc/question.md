@@ -1214,5 +1214,64 @@ lock_mode X	排他锁
 locks rec but not gap	只锁索引记录，不锁间隙
 **这意味着事务 1 已经持有** `Bus_DelieryItem` **的** `idx_Goodsid` 索引记录排他锁。
 
- **(1) WAITING FOR THIS LOCK TO BE GRANTED:**这个是指正在等待的锁
- 
+ **(1) WAITING FOR THIS LOCK TO BE GRANTED:这个是指正在等待的锁**
+ index idx_Pid	等待的索引是 Pid
+lock_mode X	请求排他锁
+locks gap before rec	涉及当前索引记录之前的间隙
+insert intention waiting	插入意向锁正在等待
+**为什么插入一条明细还要等待间隙锁？**
+因为 Bus_DelieryItem 有 idx_Pid 索引。
+插入记录时，除了写入聚簇索引，还需要维护二级索引。
+当新记录准备插入某个 Pid 对应的索引位置时，必须获得相应的插入意向锁。
+但是事务 2 已经在这个索引位置上持有间隙锁，因此事务 1 无法继续。
+heap no 111 对应的索引记录内容：
+0: 21379413-941a-4d78-a592-4ad4ef
+1: 1dc9c708-7bb4-4ec7-a221-e7d610
+这是 idx_Pid 索引中的一条记录及其关联主键值。
+事务 1 想在这个索引位置插入记录，但是事务 2 持有冲突的间隙锁。
+
+**事务 2（Transaction 2）**
+```
+*** (2) TRANSACTION:
+TRANSACTION 7812529, ACTIVE 4 sec fetching rows
+mysql tables in use 4, locked 4
+LOCK WAIT 3251 lock struct(s), heap size 352376, 7894 row lock(s), undo log entries 4
+MySQL thread id 2600078, OS thread handle 139857896240896, query id 26741521 39.184.150.40 inksomsmu executing
+update Mat_Goods
+        SET BusRemQty = COALESCE((SELECT SUM(Bus_MachiningItem.Quantity -
+
+*** (2) HOLDS THE LOCK(S):
+RECORD LOCKS space id 7582 page no 32156 n bits 344 index idx_Pid of table `inkssaas`.`Bus_DelieryItem` trx id 7812529 lock mode S locks gap before rec
+Record lock, heap no 11 PHYSICAL RECORD: n_fields 2; compact format; info bits 0
+ 0: len 19; hex 32313335393631353336343837373838353434; asc 2135961536487788544;;
+ 1: len 19; hex 32313335393631353336343931393832383438; asc 2135961536491982848;;
+
+Record lock, heap no 111 PHYSICAL RECORD: n_fields 2; compact format; info bits 0
+ 0: len 30; hex 32313337393431332d393431612d346437382d613539322d346164346566; asc 21379413-941a-4d78-a592-4ad4ef; (total 36 bytes);
+ 1: len 30; hex 31646339633730382d376262342d346563372d613232312d653764363130; asc 1dc9c708-7bb4-4ec7-a221-e7d610; (total 36 bytes);
+
+*** (2) WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 7582 page no 28456 n bits 424 index idx_Goodsid of table `inkssaas`.`Bus_DelieryItem` trx id 7812529 lock mode S waiting
+Record lock, heap no 57 PHYSICAL RECORD: n_fields 2; compact format; info bits 0
+ 0: len 19; hex 31383938323133383835323837313132373034; asc 1898213885287112704;;
+ 1: len 19; hex 32313335393631353433343731333034373034; asc 2135961543471304704;;
+```
+TRANSACTION 7812529	事务 ID	7812529
+ACTIVE 4 sec	事务活动时间	4 秒
+fetching rows	正在读取数据	还在获取查询结果
+tables in use 4	使用的表数量	4 张
+locked 4	涉及的加锁表数量	4 张
+LOCK WAIT	正在等待锁	是
+3251 lock struct(s)	锁结构数量	3251
+heap size 352376	锁结构占用内存	约 344 KB
+7894 row lock(s)	行锁数量	7894
+undo log entries 4	Undo 记录数量	4
+
+**第一**：fetching rows
+说明当前 SQL 正在获取数据，而不是简单地更新一条商品记录。
+**第二**：7894 row lock(s)
+说明事务持有或管理了大量记录锁。
+这不是说它更新了 7894 条商品，而是说锁管理器中存在 7894 个行锁记录。
+**第三**：undo log entries 4
+这表示事务已经产生 4 条 Undo 日志记录，并不代表只读取了 4 行，也不代表只锁了 4 行。
+因此，**读取和锁定的记录数量很多，但实际产生的修改记录很少。**
