@@ -1318,4 +1318,19 @@ Record lock, heap no 57
 ```
 产生的问题点
 **1**、查核改之间不连续，导致中间可能会被插队。因为SQL的原因产生第一步没有锁住 Mat_Goods，第二步才会锁住。
-**2**、**RR 事务使用旧快照，导致计算结果错误**，因为SQL存在MySQL 的 RR（可重复读）。因为SQL存在**不可重复读**的问题。
+解决办法：**SELECT FOR UPDATE**锁住要修改的那条货品。
+**2**、**RR 事务使用旧快照，导致计算结果错误**，因为SQL存在MySQL 的 RR（可重复读）。因为SQL存在**不可重复读**的问题。快照机制存在的原因是不可重复读（Non-repeatable Read）的特性，避免同一个事务中两次查询的结果不同。InnoDB 使用了一个叫 MVCC（多版本并发控制）的机制。**数据库不会简单地覆盖旧数据，而是保留数据的历史版本，让不同事务能够读取自己应该看到的版本。**
+解决办法：
+```java
+@Transactional(
+    propagation = Propagation.REQUIRES_NEW,
+    isolation = Isolation.READ_COMMITTED
+)
+public void refreshGoodsBusRemQty(String goodsid, String tid) {
+    // 刷新数量
+}
+```
+- REQUIRES_NEW：不使用外层业务事务，单独开启一个新事务。
+- READ_COMMITTED：每次普通 SELECT 都读取查询时已经提交的数据，不一直使用事务最初的快照。
+这样就避免了外层业务事务早期建立的旧快照影响汇总计算。
+不过要注意：如果刷新发生在原业务事务提交之前，其他事务仍然可能看不到这笔业务数据。因此，最好在业务事务提交后再刷新。
