@@ -1112,13 +1112,81 @@ public void execute() {
 ```
 #### 经典设计模式对比
 
-|写法|解决的问题|典型用途|
-|---|---|---|
-|模板方法|流程重复|固定业务流程|
-|策略模式|算法不同|不同业务规则|
-|工厂模式|对象创建复杂|动态创建实现类|
-|建造者模式|构造参数太多|复杂对象初始化|
-|责任链|多步骤串行处理|审批、校验|
-|装饰器|扩展原有功能|日志、统计|
+| 写法    | 解决的问题   | 典型用途    |
+| ----- | ------- | ------- |
+| 模板方法  | 流程重复    | 固定业务流程  |
+| 策略模式  | 算法不同    | 不同业务规则  |
+| 工厂模式  | 对象创建复杂  | 动态创建实现类 |
+| 建造者模式 | 构造参数太多  | 复杂对象初始化 |
+| 责任链   | 多步骤串行处理 | 审批、校验   |
+| 装饰器   | 扩展原有功能  | 日志、统计   |
 
 ---
+## 死锁排查记录
+目前在其他发货业务中，用户保存会触发SQL的死锁，排查步骤如下
+先执行SQL查看死锁的日志
+```mysql
+SHOW ENGINE INNODB STATUS;
+```
+找到
+‘------------------------
+LATEST DETECTED DEADLOCK
+’------------------------
+大致如下
+```
+2026-12-24 04:51:34 139859972847360
+*** (1) TRANSACTION:
+TRANSACTION 7812535, ACTIVE 3 sec inserting
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s), undo log entries 1
+MySQL thread id 2600097, OS thread handle 139857930016512, query id 26741510 39.184.150.40 inksomsmu update
+insert into Bus_DelieryItem(id, Pid, Goodsid, ItemCode, ItemName, ItemSpec, ItemUnit, Quantity, TaxPrice,
+                                    TaxAmount, Price, Amount, BaseQty, FinishBaseQty, UnitRate, BizUnit, BaseUnit,
+                                    UnitJson, ItemTaxrate, TaxTotal, StdPrice, StdAmount, Rebate,
+                                    FreeQty, PickQty, FinishQty, FinishClosed, RowNum, Remark, CiteUid, CiteItemid,
+                                    CustPo, StateCode, StateDate, BusSQty, BusSClosed, MachType, InvoQty, InvoClosed,
+                                    ReturnQty, ReturnMatQty, ReturnClosed, Salescost, VirtualItem, Location, BatchNo,
+                                    MachUid, MachItemid, DisannulMark, DisannulListerid, DisannulLister, DisannulDate,
+                                    BFItemid, AttributeJson, AttributeStr, MachDate, CostItemJson, CostGroupJson,
+           
+
+*** (1) HOLDS THE LOCK(S):
+RECORD LOCKS space id 7582 page no 28456 n bits 424 index idx_Goodsid of table `inkssaas`.`Bus_DelieryItem` trx id 7812535 lock_mode X locks rec but not gap
+Record lock, heap no 57 PHYSICAL RECORD: n_fields 2; compact format; info bits 0
+ 0: len 19; hex 31383938323133383835323837313132373034; asc 1898213885287112704;;
+ 1: len 19; hex 32313335393631353433343731333034373034; asc 2135961543471304704;;
+
+
+*** (1) WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 7582 page no 32156 n bits 344 index idx_Pid of table `inkssaas`.`Bus_DelieryItem` trx id 7812535 lock_mode X locks gap before rec insert intention waiting
+Record lock, heap no 111 PHYSICAL RECORD: n_fields 2; compact format; info bits 0
+ 0: len 30; hex 32313337393431332d393431612d346437382d613539322d346164346566; asc 21379413-941a-4d78-a592-4ad4ef; (total 36 bytes);
+ 1: len 30; hex 31646339633730382d376262342d346563372d613232312d653764363130; asc 1dc9c708-7bb4-4ec7-a221-e7d610; (total 36 bytes);
+
+
+*** (2) TRANSACTION:
+TRANSACTION 7812529, ACTIVE 4 sec fetching rows
+mysql tables in use 4, locked 4
+LOCK WAIT 3251 lock struct(s), heap size 352376, 7894 row lock(s), undo log entries 4
+MySQL thread id 2600078, OS thread handle 139857896240896, query id 26741521 39.184.150.40 inksomsmu executing
+update Mat_Goods
+        SET BusRemQty = COALESCE((SELECT SUM(Bus_MachiningItem.Quantity - Bus_MachiningItem.FinishQty)
+                                  FROM Bus_MachiningItem
+                                  where Bus_MachiningItem.Goodsid = '1898213885287112704'
+                                    and Bus_MachiningItem.Quantity > Bus_MachiningItem.FinishQty
+                                    and Bus_MachiningItem.Closed = 0
+                                    and Bus_MachiningItem.DisannulMark = 0
+                                    and Bus_MachiningItem.Tenantid = '1896724785119928320'), 0) +
+                        COALESCE((SELECT SUM(IF(Bus_Deliery.BillType IN ('发出商品', '其他发货'),
+                                                Bus_DelieryItem.Quantity - Bus_DelieryItem.FinishQty,
+                                                Bus_DelieryItem.FinishQty - Bus_DelieryItem.Quanti
+
+*** (2) HOLDS THE LOCK(S):
+```
+上述Bus_DelieryItem 的两个索引发生了交叉锁等待
+- 事务 1：正在向 `Bus_DelieryItem` 插入发货明细。
+- 事务 2：正在更新 `Mat_Goods`，但它的子查询读取了 `Bus_DelieryItem`。
+- 事务 1 持有 `idx_Goodsid` 的记录锁，等待 `idx_Pid` 的间隙锁。
+- 事务 2 持有 `idx_Pid` 的间隙锁，等待 `idx_Goodsid` 的记录锁。
+- MySQL 检测到死锁，最终回滚事务 1。
+-
