@@ -1300,3 +1300,6 @@ Record lock, heap no 57
 - X 和 S 冲突，所以事务 2 等待。
 这里就形成了第二处交叉点。
 ![](static/deadlockinfo.png)
+
+*** WE ROLL BACK TRANSACTION (1)
+代表回滚了事务1，导致**保存发货单的那个请求失败并提示死锁错误；另一笔刷新 Mat_Goods 的请求正常执行完成**。
