@@ -1303,3 +1303,19 @@ Record lock, heap no 57
 
 *** WE ROLL BACK TRANSACTION (1)
 代表回滚了事务1，导致**保存发货单的那个请求失败并提示死锁错误；另一笔刷新 Mat_Goods 的请求正常执行完成**。
+## 上述update的SQL改为查和改分开导致的问题点
+第一版方案,使用**Mapper 默认方法组合模式**（java8）来修改进入的方法拆分。
+```java
+    //刷新销售待出数：汇总查询（普通 SELECT，一致性读，不加锁）
+    BigDecimal calcGoodsBusRemQty(@Param("key")String goodsid, @Param("tid") String tid);
+    //刷新销售待出数：主键点更新（只锁 Mat_Goods 一行）
+    int updateGoodsBusRemQtyValue(@Param("key")String goodsid, @Param("tid") String tid, @Param("qty")BigDecimal qty);
+    //刷新销售待出数：先查后改，避免 UPDATE 子查询当前读锁定明细表导致死锁
+    default int updateGoodsBusRemQty(@Param("key")String goodsid, @Param("tid") String tid) {
+        BigDecimal qty = this.calcGoodsBusRemQty(goodsid, tid);
+        return this.updateGoodsBusRemQtyValue(goodsid, tid, qty);
+    }
+```
+产生的问题点
+**1**、查核改之间不连续，导致中间可能会被插队。因为SQL的原因产生第一步没有锁住 Mat_Goods，第二步才会锁住。
+**2**、**RR 事务使用旧快照，导致计算结果错误**，因为SQL存在MySQL 的 RR（可重复读）。
