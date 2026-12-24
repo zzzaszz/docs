@@ -1132,6 +1132,7 @@ SHOW ENGINE INNODB STATUS;
 ‘------------------------
 LATEST DETECTED DEADLOCK
 ’------------------------
+是指最近的检测到一次死锁，并且时间是数据库服务器时间
 大致如下
 ```
 2026-12-24 04:51:34 139859972847360
@@ -1189,4 +1190,29 @@ update Mat_Goods
 - 事务 1 持有 `idx_Goodsid` 的记录锁，等待 `idx_Pid` 的间隙锁。
 - 事务 2 持有 `idx_Pid` 的间隙锁，等待 `idx_Goodsid` 的记录锁。
 - MySQL 检测到死锁，最终回滚事务 1。
--
+解释：
+TRANSACTION 7812535	InnoDB 内部事务 ID
+ACTIVE 3 sec	事务已经活动 3 秒
+inserting	当前正在执行插入操作
+mysql tables in use 1	当前 SQL 使用了 1 张表
+locked 1	当前涉及 1 张加锁表
+LOCK WAIT	当前正在等待锁
+3 lock struct(s)	事务内部维护了 3 个锁结构
+heap size 1128	锁结构占用的堆内存
+2 row lock(s)	当前事务持有或管理的 2 个行锁
+undo log entries 1	已产生 1 条 Undo 日志记录
+
+**(1) HOLDS THE LOCK(S): 是指事务1持有的锁**
+RECORD LOCKS	记录锁
+space id 7582	InnoDB 表空间 ID
+page no 28456	数据页编号
+n bits 424	该页锁位图信息
+index idx_Goodsid	被加锁的索引
+Bus_DelieryItem	被锁定的表
+trx id 7812535	持锁事务
+lock_mode X	排他锁
+locks rec but not gap	只锁索引记录，不锁间隙
+**这意味着事务 1 已经持有** `Bus_DelieryItem` **的** `idx_Goodsid` 索引记录排他锁。
+
+ **(1) WAITING FOR THIS LOCK TO BE GRANTED:**这个是指正在等待的锁
+ 
