@@ -1275,3 +1275,28 @@ undo log entries 4	Undo 记录数量	4
 **第三**：undo log entries 4
 这表示事务已经产生 4 条 Undo 日志记录，并不代表只读取了 4 行，也不代表只锁了 4 行。
 因此，**读取和锁定的记录数量很多，但实际产生的修改记录很少。**
+
+```
+*** (2) WAITING FOR THIS LOCK TO BE GRANTED:
+
+RECORD LOCKS
+space id 7582
+page no 28456
+index idx_Goodsid
+trx id 7812529
+lock mode S waiting
+```
+事务 2 正在等待 `Bus_DelieryItem` 的 `idx_Goodsid` 索引记录共享锁。
+```
+Record lock, heap no 57
+
+0: 1898213885287112704
+1: 2135961543471304704
+```
+这与事务 1 持有的记录完全一致。
+也就是说：
+- 事务 1 持有 `idx_Goodsid` 的 X 排他锁。
+- 事务 2 想获取同一条记录的 S 共享锁。
+- X 和 S 冲突，所以事务 2 等待。
+这里就形成了第二处交叉点。
+![](static/deadlockinfo.png)
